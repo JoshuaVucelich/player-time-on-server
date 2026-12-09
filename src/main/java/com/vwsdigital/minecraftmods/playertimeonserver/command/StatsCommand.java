@@ -1,8 +1,6 @@
 package com.vwsdigital.minecraftmods.playertimeonserver.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -11,13 +9,17 @@ import com.vwsdigital.minecraftmods.playertimeonserver.util.PlayerStatsView;
 import com.vwsdigital.minecraftmods.playertimeonserver.util.StatsLookup;
 import com.vwsdigital.minecraftmods.playertimeonserver.util.TimeFormatter;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.stats.StatType;
 import net.minecraft.stats.Stats;
@@ -79,41 +81,41 @@ public final class StatsCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(literal("pstats")
-			.requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 			.executes(StatsCommand::help)
 			.then(literal("help").executes(StatsCommand::help))
 			.then(literal("list").executes(StatsCommand::cmdList))
 			.then(literal("player")
-				.then(argument("name", StringArgumentType.word())
+				.then(argument("name", StringArgument.word())
 					.suggests(suggestPlayers())
 					.executes(ctx -> cmdPlayer(ctx, false))
 					.then(literal("full")
 						.executes(ctx -> cmdPlayer(ctx, true)))))
 			.then(literal("top")
-				.then(argument("category", StringArgumentType.word())
+				.then(argument("category", StringArgument.word())
 					.suggests(suggestCategories())
 					.executes(ctx -> cmdTop(ctx, 10))
-					.then(argument("limit", IntegerArgumentType.integer(1, 100))
-						.executes(ctx -> cmdTop(ctx, IntegerArgumentType.getInteger(ctx, "limit"))))))
+					.then(argument("limit", IntegerArgument.integer(1, 100))
+						.executes(ctx -> cmdTop(ctx, IntegerArgument.getInteger(ctx, "limit"))))))
 			.then(literal("export").executes(StatsCommand::cmdExport))
 		);
 	}
 
 	private static SuggestionProvider<CommandSourceStack> suggestPlayers() {
-		return (ctx, builder) -> {
-			for (PlayerStatsView v : StatsLookup.all(ctx.getSource().getServer())) {
+		return SuggestionProviders.serverOnly((server, ctx, builder) -> {
+			for (PlayerStatsView v : StatsLookup.all(server)) {
 				String n = v.profile().name();
 				if (n != null) builder.suggest(n);
 			}
 			return builder.buildFuture();
-		};
+		});
 	}
 
 	private static SuggestionProvider<CommandSourceStack> suggestCategories() {
-		return (ctx, builder) -> {
+		return SuggestionProviders.serverOnly((server, ctx, builder) -> {
 			for (String k : CATEGORIES.keySet()) builder.suggest(k);
 			return builder.buildFuture();
-		};
+		});
 	}
 
 	// -------------------------- handlers --------------------------
@@ -145,7 +147,7 @@ public final class StatsCommand {
 
 	private static int cmdPlayer(CommandContext<CommandSourceStack> ctx, boolean full) throws CommandSyntaxException {
 		var src = ctx.getSource();
-		String name = StringArgumentType.getString(ctx, "name");
+		String name = StringArgument.getString(ctx, "name");
 		var maybe = StatsLookup.byName(src.getServer(), name);
 		if (maybe.isEmpty()) {
 			src.sendFailure(Component.literal("No player found with name '" + name + "'"));
@@ -209,7 +211,7 @@ public final class StatsCommand {
 
 	private static int cmdTop(CommandContext<CommandSourceStack> ctx, int limit) {
 		var src = ctx.getSource();
-		String key = StringArgumentType.getString(ctx, "category").toLowerCase(Locale.ROOT);
+		String key = StringArgument.getString(ctx, "category").toLowerCase(Locale.ROOT);
 		Category cat = CATEGORIES.get(key);
 		if (cat == null) {
 			src.sendFailure(Component.literal("Unknown category '" + key + "'. Try one of: " + String.join(", ", CATEGORIES.keySet())));
