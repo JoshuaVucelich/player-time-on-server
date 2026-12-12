@@ -29,17 +29,18 @@ Tools broken on the player page is the total of the items-broken stat.
 
 ## Requirements
 
-This branch is for Minecraft 26.3 on Fabric (mod version `1.0.2+26.3-fabric`).
+This branch is for Minecraft 26.4 on Fabric (mod version `1.0.2+26.4-fabric`).
 
 - Java 25 or newer
-- Fabric Loader 0.19.5 or newer
-- Fabric API 0.162.0+26.3
-- Loom 1.18-SNAPSHOT and Gradle 9.7.1
+- Fabric Loader 0.20.1 or newer
+- Fabric API 0.169.3+26.4
+- Loom 1.19.7 and Gradle 9.8.0
 
 Mod id: `player-time-on-server`
 
 Other version branches:
 
+- Fabric 26.3: `mc/26.3` (`1.0.2+26.3-fabric`)
 - Fabric 26.2: `mc/26.2` (`1.0.2+26.2-fabric`)
 - Fabric 26.1.2: `mc/26.1.2` (`1.0.1+26.1.2-fabric`)
 - Fabric 1.21.11: `mc/1.21.11` (`1.0.2+1.21.11-fabric`)
